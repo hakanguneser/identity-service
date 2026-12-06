@@ -6,7 +6,7 @@
 	<parent>
 		<groupId>com.gastroblue</groupId>
 		<artifactId>gastroblue-parent</artifactId>
-		<version>1.0.4</version>
+		<version>1.0.5</version>
 	</parent>
 
 	<artifactId>identity-service</artifactId>
@@ -25,7 +25,7 @@
 		<dependency>
 			<groupId>com.gastroblue</groupId>
 			<artifactId>gastroblue-commons</artifactId>
-			<version>1.7.8</version>
+			<version>1.7.9</version>
 		</dependency>
 
 		<dependency>
