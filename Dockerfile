@@ -19,7 +19,8 @@ RUN mkdir -p /root/.m2 && printf '%s\n' \
     '  </servers>' \
     '</settings>' > /root/.m2/settings.xml
 
-# .mvn/maven.config and .mvn/rrf: the github repository is asked only for com.gastroblue artifacts.
+# .mvn/rrf/groupId-github.txt: the github repository is asked only for com.gastroblue artifacts
+# (Maven remote repository filter, enabled on the mvn command below).
 COPY .mvn ./.mvn
 COPY pom.xml .
 COPY src ./src
@@ -28,7 +29,9 @@ COPY src ./src
 # also when pom.xml changes, so dependencies are not downloaded again on every deploy.
 RUN --mount=type=cache,target=/root/.m2/repository,id=gastroblue-m2,sharing=locked \
     --mount=type=secret,id=github_token,env=GITHUB_TOKEN,required=true \
-    mvn -B clean package -DskipTests
+    mvn -B clean package -DskipTests \
+        -Daether.remoteRepositoryFilter.groupId=true \
+        -Daether.remoteRepositoryFilter.groupId.basedir=/app/.mvn/rrf
 
 
 FROM eclipse-temurin:21-jre
