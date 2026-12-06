@@ -5,7 +5,9 @@ services:
       dockerfile: Dockerfile
       args:
         GITHUB_ACTOR: ${GITHUB_ACTOR}
-        GITHUB_TOKEN: ${GITHUB_TOKEN}
+      # The token is passed as a BuildKit secret, not as a build arg, so it is not printed in the build log.
+      secrets:
+        - github_token
     image: identity:latest
     container_name: identity
     restart: unless-stopped
@@ -55,3 +57,7 @@ services:
 networks:
   network_infra:
     external: true
+
+secrets:
+  github_token:
+    environment: GITHUB_TOKEN

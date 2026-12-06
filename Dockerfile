@@ -1,32 +1,34 @@
+# syntax=docker/dockerfile:1
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 
-# GitHub Packages credentials for gastroblue-commons (read:packages token).
-# Only used in the build stage; the runtime image does not contain them.
+# GitHub Packages credentials for gastroblue-parent and gastroblue-commons.
+# The token is a BuildKit secret (compose build.secrets: github_token). It is exposed only as an
+# environment variable of the mvn RUN step: it never appears in the build log, in the build args
+# or in any image layer. settings.xml holds only ${env.*} placeholders.
 ARG GITHUB_ACTOR
-ARG GITHUB_TOKEN
-RUN test -n "$GITHUB_ACTOR" && test -n "$GITHUB_TOKEN" \
-    || (echo "GITHUB_ACTOR and GITHUB_TOKEN build args are required" && exit 1)
+ENV GITHUB_ACTOR=${GITHUB_ACTOR}
 RUN mkdir -p /root/.m2 && printf '%s\n' \
     '<settings>' \
     '  <servers>' \
     '    <server>' \
     '      <id>github</id>' \
-    "      <username>${GITHUB_ACTOR}</username>" \
-    "      <password>${GITHUB_TOKEN}</password>" \
+    '      <username>${env.GITHUB_ACTOR}</username>' \
+    '      <password>${env.GITHUB_TOKEN}</password>' \
     '    </server>' \
     '  </servers>' \
     '</settings>' > /root/.m2/settings.xml
 
-# 1️⃣ Sadece pom.xml → dependency cache
+# .mvn/maven.config and .mvn/rrf: the github repository is asked only for com.gastroblue artifacts.
+COPY .mvn ./.mvn
 COPY pom.xml .
-RUN mvn -B dependency:go-offline
-
-# 2️⃣ Source code
 COPY src ./src
 
-# 3️⃣ Tek build
-RUN mvn -B clean package -DskipTests
+# The local Maven repository is a BuildKit cache mount: it survives between builds on the same host,
+# also when pom.xml changes, so dependencies are not downloaded again on every deploy.
+RUN --mount=type=cache,target=/root/.m2/repository,id=gastroblue-m2,sharing=locked \
+    --mount=type=secret,id=github_token,env=GITHUB_TOKEN,required=true \
+    mvn -B clean package -DskipTests
 
 
 FROM eclipse-temurin:21-jre
